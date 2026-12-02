@@ -29,34 +29,79 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null);
   const saveTO = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // cargar
-  useEffect(() => {
+  const cloud = useRef(false); // true cuando la base de datos (Supabase) está conectada
+  const pending = useRef(false);
+
+  const pushCloud = useCallback(async (s: AppState) => {
+    if (!cloud.current) return true;
     try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const s = importAny(JSON.parse(raw));
+      const r = await fetch('/api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) });
+      return r.ok;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const loadCloud = useCallback(async (): Promise<AppState | null | undefined> => {
+    try {
+      const r = await fetch('/api/state', { cache: 'no-store' });
+      if (r.status === 503) return undefined; // sin base de datos configurada
+      if (!r.ok) return undefined;
+      cloud.current = true;
+      const j = await r.json();
+      return j.data ? importAny(j.data) : null;
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  // cargar: primero la base de datos; si está vacía, sube lo que haya en este aparato
+  useEffect(() => {
+    (async () => {
+      let local: AppState | null = null;
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) local = importAny(JSON.parse(raw));
+        setHidden(localStorage.getItem(PRIV_KEY) === '1');
+      } catch { /* sin datos locales */ }
+      const remote = await loadCloud();
+      const s = remote || local;
+      if (remote === null && local) await pushCloud(local);
+      if (s) {
         ensureMonth(s, s.currentMonthId);
         setState(s);
         setSavedAt(new Date(s.updatedAt));
+        try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ }
       }
-      setHidden(localStorage.getItem(PRIV_KEY) === '1');
-    } catch {
-      /* sin datos guardados: arranca vacío */
-    }
-    setReady(true);
-  }, []);
+      setReady(true);
+    })();
+  }, [loadCloud, pushCloud]);
+
+  // al regresar a la pestaña o abrir la app en otro aparato, trae lo más nuevo
+  useEffect(() => {
+    const onFocus = async () => {
+      if (!cloud.current || pending.current || document.visibilityState !== 'visible') return;
+      const remote = await loadCloud();
+      if (remote && !pending.current) {
+        setState((prev) => (remote.updatedAt > prev.updatedAt ? (ensureMonth(remote, remote.currentMonthId), remote) : prev));
+      }
+    };
+    document.addEventListener('visibilitychange', onFocus);
+    window.addEventListener('focus', onFocus);
+    return () => { document.removeEventListener('visibilitychange', onFocus); window.removeEventListener('focus', onFocus); };
+  }, [loadCloud]);
 
   const persist = useCallback((s: AppState) => {
+    pending.current = true;
     if (saveTO.current) clearTimeout(saveTO.current);
-    saveTO.current = setTimeout(() => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(s));
-        setSavedAt(new Date());
-      } catch {
-        /* almacenamiento lleno o bloqueado */
-      }
-    }, 300);
-  }, []);
+    saveTO.current = setTimeout(async () => {
+      try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* almacenamiento lleno o bloqueado */ }
+      const ok = await pushCloud(s);
+      pending.current = false;
+      if (ok) setSavedAt(new Date());
+      else { setToast('No se pudo guardar en la nube; quedó guardado en este aparato.'); setTimeout(() => setToast(null), 4000); }
+    }, 400);
+  }, [pushCloud]);
 
   const update = useCallback(
     (fn: (d: AppState) => void) => {
