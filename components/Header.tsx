@@ -43,6 +43,22 @@ export function Header({ tab, setTab }: { tab: TabName; setTab: (t: TabName) => 
     URL.revokeObjectURL(a.href);
   };
 
+  const [importOpen, setImportOpen] = useState(false);
+  const [pasted, setPasted] = useState('');
+  const importText = async (text: string) => {
+    try {
+      const parsed = importAny(JSON.parse(text.trim()));
+      const ok = await confirm(`Esto reemplaza todos tus datos actuales con el respaldo (${Object.keys(parsed.months).length} meses). ¿Continuar?`, 'Reemplazar');
+      if (!ok) return;
+      replace(parsed);
+      setImportOpen(false);
+      setPasted('');
+      notify('Datos importados');
+    } catch (e) {
+      notify('No pude leer esos datos: ' + (e as Error).message);
+    }
+  };
+
   const onImport = async (f: File | undefined) => {
     if (!f) return;
     try {
@@ -50,6 +66,7 @@ export function Header({ tab, setTab }: { tab: TabName; setTab: (t: TabName) => 
       const ok = await confirm(`Esto reemplaza todos tus datos actuales con el respaldo (${Object.keys(parsed.months).length} meses). ¿Continuar?`, 'Reemplazar');
       if (!ok) return;
       replace(parsed);
+      setImportOpen(false);
       notify('Respaldo importado');
     } catch (e) {
       notify('No pude leer ese archivo: ' + (e as Error).message);
@@ -59,6 +76,22 @@ export function Header({ tab, setTab }: { tab: TabName; setTab: (t: TabName) => 
 
   return (
     <header className="mb-8">
+      {importOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4" onClick={() => setImportOpen(false)}>
+          <div className="w-full max-w-lg rounded-2xl border border-line bg-card p-6" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-[15px] font-semibold">Importar datos</h3>
+            <p className="mt-1 text-xs text-soft">Pega lo que copiaste del tablero anterior, o elige un archivo de respaldo.</p>
+            <textarea className="field mt-4 h-40 font-mono text-xs" placeholder='{"months-list": [...] }' value={pasted} onChange={(e) => setPasted(e.target.value)} />
+            <div className="mt-4 flex flex-wrap justify-between gap-2">
+              <button className="btn-ghost" onClick={() => fileRef.current?.click()}>Elegir archivo…</button>
+              <div className="flex gap-2">
+                <button className="btn-ghost" onClick={() => setImportOpen(false)}>Cancelar</button>
+                <button className="btn" disabled={!pasted.trim()} onClick={() => importText(pasted)}>Importar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-pos/80 text-pos">
@@ -71,7 +104,7 @@ export function Header({ tab, setTab }: { tab: TabName; setTab: (t: TabName) => 
         </div>
         <div className="flex items-center gap-1">
           <button className="icon-btn" title="Descargar respaldo" onClick={exportJson}><Download size={17} /></button>
-          <button className="icon-btn" title="Importar respaldo" onClick={() => fileRef.current?.click()}><Upload size={17} /></button>
+          <button className="icon-btn" title="Importar respaldo" onClick={() => setImportOpen(true)}><Upload size={17} /></button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
           <span className="mx-1 h-5 w-px bg-line" />
           <button className="icon-btn" title={hidden ? 'Mostrar cantidades' : 'Ocultar cantidades'} onClick={toggleHidden}>{hidden ? <EyeOff size={17} /> : <Eye size={17} />}</button>
