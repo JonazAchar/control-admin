@@ -3,14 +3,17 @@ import { NextResponse, type NextRequest } from 'next/server';
 // Guarda todo el estado del tablero como un solo documento JSON en Supabase.
 // La llave de servicio solo vive en el servidor (variables de entorno de Vercel), nunca en el navegador.
 const URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const TABLE = 'control_admin_state';
 const ROW = 'main';
 
 export const dynamic = 'force-dynamic';
 
-function headers() {
-  return { apikey: KEY!, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
+function headers(): Record<string, string> {
+  // Llaves nuevas (sb_secret_…) van solo en `apikey`; las antiguas (JWT) también como Bearer.
+  const h: Record<string, string> = { apikey: KEY!, 'Content-Type': 'application/json' };
+  if (KEY!.startsWith('eyJ')) h.Authorization = `Bearer ${KEY}`;
+  return h;
 }
 
 export async function GET() {
