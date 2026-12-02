@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0a0a0b;
+  --color-card: #131315;
+  --color-card2: #18181b;
+  --color-line: #242428;
+  --color-ink: #ededef;
+  --color-soft: #8e8e96;
+  --color-faint: #5c5c63;
+  --color-pos: #4ade80;
+  --color-neg: #f87171;
+  --color-violet: #8b7cf6;
+  --color-blue: #60a5fa;
+  --color-cyan: #38bdf8;
+  --color-amber: #fbbf24;
+  --color-orange: #fb923c;
+  --color-pink: #f472b6;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html, body { background: var(--color-bg); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-card p-5 sm:p-6; }
+  .label { @apply text-[11px] font-medium tracking-wide text-soft uppercase; }
+  .btn { @apply inline-flex items-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-sm font-medium text-bg transition hover:bg-white disabled:opacity-40; }
+  .btn-ghost { @apply inline-flex items-center gap-1.5 rounded-lg border border-line bg-card2 px-3.5 py-2 text-sm text-ink transition hover:border-faint; }
+  .btn-danger { @apply inline-flex items-center gap-1.5 rounded-lg bg-neg/90 px-3.5 py-2 text-sm font-medium text-bg hover:bg-neg; }
+  .icon-btn { @apply inline-flex h-9 w-9 items-center justify-center rounded-lg text-soft transition hover:bg-card2 hover:text-ink; }
+  .field { @apply w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink outline-none placeholder:text-faint focus:border-violet; }
+  .cell-input { @apply w-full rounded-md border border-transparent bg-transparent px-2 py-1.5 text-sm text-ink outline-none hover:border-line focus:border-violet focus:bg-bg; }
+  .th { @apply px-3 py-3 text-left text-[11px] font-medium tracking-wide text-soft uppercase; }
+  .td { @apply border-t border-line px-3 py-3 text-sm; }
+}
+
+select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e96' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+input[type="date"] { color-scheme: dark; }
+.recharts-tooltip-wrapper { outline: none; }
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #2c2c31; border-radius: 6px; }
